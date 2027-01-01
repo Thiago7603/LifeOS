@@ -9,6 +9,7 @@ import {
   addDays,
   getDayNumber,
   getMonday,
+  getRecentCalendarDays,
 } from '../../utils/dateUtils';
 
 // --------------------------------------------------
@@ -92,7 +93,7 @@ function enrichHabit(habit) {
   const todayDayNumber = getDayNumber(today);
 
   const completions = db.getAllSync(
-    `SELECT completion_date
+    `SELECT completion_date, COALESCE(completion_mode, 'full') AS completion_mode
      FROM habit_completions
      WHERE habit_id = ?
      ORDER BY completion_date DESC`,
@@ -100,8 +101,32 @@ function enrichHabit(habit) {
   );
 
   const completionDates = completions.map(item => item.completion_date);
+  const completionModes = {};
+  completions.forEach(item => {
+    completionModes[item.completion_date] = item.completion_mode || 'full';
+  });
+
   const normalized = normalizeHabit(habit);
   const completedToday = completionDates.includes(today) ? 1 : 0;
+  const todayCompletionMode = completedToday ? (completionModes[today] || 'full') : null;
+
+  // Información opcional de meta vinculada
+  let goalTitle = null;
+  let goalLifeArea = null;
+  if (habit.goal_id) {
+    try {
+      const goalRows = db.getAllSync(
+        'SELECT title, life_area FROM goals WHERE id = ? LIMIT 1',
+        [habit.goal_id]
+      );
+      if (goalRows && goalRows.length > 0) {
+        goalTitle = goalRows[0].title;
+        goalLifeArea = goalRows[0].life_area;
+      }
+    } catch {
+      goalTitle = null;
+    }
+  }
 
   const weekCompletions = completionDates.filter(
     date => date >= currentMonday && date <= currentSunday
@@ -122,13 +147,21 @@ function enrichHabit(habit) {
 
   return {
     ...normalized,
+    goal_id: habit.goal_id || null,
+    goal_title: goalTitle,
+    goal_life_area: goalLifeArea,
+    minimum_version: habit.minimum_version || '',
+    minimum_minutes: Number(habit.minimum_minutes) || 0,
+    reminder_enabled: Number(habit.reminder_enabled) === 1 ? 1 : 0,
     completed: completedToday,
+    today_completion_mode: todayCompletionMode,
     streak: calculateHabitStreak(habit, completionDates),
     weeklyCompletionsCount,
     weeklyTarget,
     isWeeklyGoalMet,
     isScheduledToday,
     completionDates,
+    completionModes,
   };
 }
 
@@ -278,6 +311,15 @@ export function getHabitById(id) {
   return enrichHabit(habits[0]);
 }
 
+export function getHabitsByGoalId(goalId) {
+  if (!goalId) return [];
+  const habits = db.getAllSync(
+    'SELECT * FROM habits WHERE goal_id = ? ORDER BY id DESC',
+    [goalId]
+  );
+  return habits.map(habit => enrichHabit(habit));
+}
+
 // --------------------------------------------------
 // CREAR HÁBITO
 // --------------------------------------------------
@@ -285,6 +327,12 @@ export function getHabitById(id) {
 export function createHabit(habit) {
   const { frequencyType, frequencyDays, weeklyTarget, frequencyLabel } =
     buildFrequencyParams(habit);
+
+  const goalId = habit.goalId ?? habit.goal_id ?? null;
+  const minimumVersion = String(habit.minimumVersion ?? habit.minimum_version ?? '').trim();
+  const minimumMinutes = Number(habit.minimumMinutes ?? habit.minimum_minutes) || 0;
+  const reminderTime = habit.reminderTime || habit.reminder_time || null;
+  const reminderEnabled = habit.reminderEnabled ?? habit.reminder_enabled ? 1 : 0;
 
   const statement = db.prepareSync(`
     INSERT INTO habits (
@@ -296,9 +344,14 @@ export function createHabit(habit) {
       frequency_days,
       weekly_target,
       target_minutes,
-      reminder_time
+      reminder_time,
+      reminder_enabled,
+      goal_id,
+      minimum_version,
+      minimum_minutes,
+      updated_at
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
   `);
 
   try {
@@ -311,7 +364,11 @@ export function createHabit(habit) {
       JSON.stringify(frequencyDays),
       weeklyTarget,
       Number(habit.targetMinutes ?? habit.target_minutes) || 0,
-      habit.reminderTime || habit.reminder_time || null,
+      reminderTime,
+      reminderEnabled,
+      goalId ? Number(goalId) : null,
+      minimumVersion,
+      minimumMinutes,
     ]);
 
     return result.lastInsertRowId;
@@ -328,6 +385,12 @@ export function updateHabit(id, habit) {
   const { frequencyType, frequencyDays, weeklyTarget, frequencyLabel } =
     buildFrequencyParams(habit);
 
+  const goalId = habit.goalId ?? habit.goal_id ?? null;
+  const minimumVersion = String(habit.minimumVersion ?? habit.minimum_version ?? '').trim();
+  const minimumMinutes = Number(habit.minimumMinutes ?? habit.minimum_minutes) || 0;
+  const reminderTime = habit.reminderTime || habit.reminder_time || null;
+  const reminderEnabled = habit.reminderEnabled ?? habit.reminder_enabled ? 1 : 0;
+
   db.runSync(
     `UPDATE habits
      SET title = ?,
@@ -338,7 +401,12 @@ export function updateHabit(id, habit) {
          frequency_days = ?,
          weekly_target = ?,
          target_minutes = ?,
-         reminder_time = ?
+         reminder_time = ?,
+         reminder_enabled = ?,
+         goal_id = ?,
+         minimum_version = ?,
+         minimum_minutes = ?,
+         updated_at = CURRENT_TIMESTAMP
      WHERE id = ?`,
     [
       habit.title.trim(),
@@ -349,7 +417,11 @@ export function updateHabit(id, habit) {
       JSON.stringify(frequencyDays),
       weeklyTarget,
       Number(habit.targetMinutes ?? habit.target_minutes) || 0,
-      habit.reminderTime || habit.reminder_time || null,
+      reminderTime,
+      reminderEnabled,
+      goalId ? Number(goalId) : null,
+      minimumVersion,
+      minimumMinutes,
       id,
     ]
   );
@@ -365,19 +437,30 @@ export function deleteHabit(id) {
 }
 
 // --------------------------------------------------
-// ALTERNAR CUMPLIMIENTO
+// ALTERNAR CUMPLIMIENTO (soporta modo 'full' | 'minimum')
 // --------------------------------------------------
 
-export function toggleHabitCompletion(id, completed) {
+export function toggleHabitCompletion(id, completed, mode = 'full') {
   const today = getLocalDate();
+  const safeMode = mode === 'minimum' ? 'minimum' : 'full';
 
   if (completed === 1 || completed === true) {
-    db.runSync(
-      `INSERT OR IGNORE INTO habit_completions
-       (habit_id, completion_date)
-       VALUES (?, ?)`,
+    const existing = db.getAllSync(
+      `SELECT id FROM habit_completions WHERE habit_id = ? AND completion_date = ?`,
       [id, today]
     );
+    if (existing && existing.length > 0) {
+      db.runSync(
+        `UPDATE habit_completions SET completion_mode = ? WHERE habit_id = ? AND completion_date = ?`,
+        [safeMode, id, today]
+      );
+    } else {
+      db.runSync(
+        `INSERT INTO habit_completions (habit_id, completion_date, completion_mode)
+         VALUES (?, ?, ?)`,
+        [id, today, safeMode]
+      );
+    }
   } else {
     db.runSync(
       `DELETE FROM habit_completions
@@ -388,17 +471,132 @@ export function toggleHabitCompletion(id, completed) {
 }
 
 // --------------------------------------------------
-// HISTORIAL DE COMPLETACIONES
+// HISTORIAL Y ESTADÍSTICAS INDIVIDUALES DE UN HÁBITO
 // --------------------------------------------------
 
 export function getHabitHistory(id) {
   return db.getAllSync(
-    `SELECT completion_date
+    `SELECT completion_date, COALESCE(completion_mode, 'full') AS completion_mode
      FROM habit_completions
      WHERE habit_id = ?
      ORDER BY completion_date DESC`,
     [id]
   );
+}
+
+function calculateBestStreak(habit, completionDates) {
+  if (!completionDates || completionDates.length === 0) return 0;
+  const normalized = normalizeHabit(habit);
+  const completedSet = new Set(completionDates);
+  const sortedAsc = [...new Set(completionDates)].sort();
+  const firstDate = sortedAsc[0];
+  const today = getLocalDate();
+
+  if (normalized.frequency_type === 'weekly') {
+    let best = 0;
+    let current = 0;
+    let weekStart = getMonday(firstDate);
+    const lastWeek = getMonday(today);
+    while (weekStart <= lastWeek) {
+      let count = 0;
+      for (let i = 0; i < 7; i++) {
+        if (completedSet.has(addDays(weekStart, i))) count++;
+      }
+      if (count >= normalized.weekly_target) {
+        current++;
+        if (current > best) best = current;
+      } else {
+        current = 0;
+      }
+      weekStart = addDays(weekStart, 7);
+    }
+    return best;
+  }
+
+  let best = 0;
+  let current = 0;
+  for (let d = firstDate; d <= today; d = addDays(d, 1)) {
+    const scheduled =
+      normalized.frequency_type === 'daily' ||
+      normalized.frequency_days.includes(getDayNumber(d));
+    if (!scheduled) continue;
+    if (completedSet.has(d)) {
+      current++;
+      if (current > best) best = current;
+    } else {
+      current = 0;
+    }
+  }
+  return best;
+}
+
+export function getHabitDetailedStats(id) {
+  const habit = getHabitById(id);
+  if (!habit) return null;
+
+  const history = getHabitHistory(id);
+  const modeByDate = new Map();
+  let fullCount = 0;
+  let minimumCount = 0;
+
+  history.forEach(entry => {
+    const m = entry.completion_mode === 'minimum' ? 'minimum' : 'full';
+    modeByDate.set(entry.completion_date, m);
+    if (m === 'minimum') minimumCount++;
+    else fullCount++;
+  });
+
+  const today = getLocalDate();
+  const start30 = addDays(today, -29);
+  const createdDate = habit.created_at ? habit.created_at.slice(0, 10) : start30;
+  const effectiveStart = createdDate > start30 ? createdDate : start30;
+
+  let expected30 = 0;
+  let completed30 = 0;
+
+  if (habit.frequency_type === 'weekly') {
+    const daysElapsed = Math.max(1, Math.round((new Date(today + 'T12:00:00') - new Date(effectiveStart + 'T12:00:00')) / 86400000) + 1);
+    const weeksApprox = Math.max(1, daysElapsed / 7);
+    expected30 = Math.max(1, Math.round(weeksApprox * habit.weekly_target));
+    completed30 = history.filter(e => e.completion_date >= effectiveStart && e.completion_date <= today).length;
+  } else {
+    const expectedDates = getExpectedDates(habit, effectiveStart, today);
+    expected30 = expectedDates.length;
+    completed30 = expectedDates.filter(d => modeByDate.has(d)).length;
+  }
+
+  const rate30 = expected30 > 0
+    ? Math.min(100, Math.round((completed30 / expected30) * 100))
+    : (history.length > 0 ? 100 : 0);
+
+  const calendarDays = getRecentCalendarDays(35).map(day => ({
+    ...day,
+    status: modeByDate.has(day.date)
+      ? modeByDate.get(day.date)
+      : day.isFuture
+        ? 'future'
+        : day.date < createdDate
+          ? 'before'
+          : (habit.frequency_type === 'daily' ||
+             (habit.frequency_type === 'specific_days' &&
+              habit.frequency_days.includes(day.dayOfWeek)))
+            ? 'missed'
+            : 'rest',
+  }));
+
+  return {
+    habit,
+    totalCompletions: history.length,
+    fullCompletions: fullCount,
+    minimumCompletions: minimumCount,
+    currentStreak: habit.streak,
+    bestStreak: calculateBestStreak(habit, habit.completionDates),
+    rate30,
+    completed30,
+    expected30,
+    calendarDays,
+    recentHistory: history.slice(0, 20),
+  };
 }
 
 export function getHabitMonthlyHistory(id) {

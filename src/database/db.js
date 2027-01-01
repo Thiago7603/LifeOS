@@ -128,6 +128,45 @@ export function initDatabase() {
       'INTEGER NOT NULL DEFAULT 3'
     );
 
+    // Nuevas columnas para evolución de Hábitos (vínculo opcional a Meta,
+    // Versión mínima y recordatorios configurables).
+    addColumnIfMissing(
+      'habits',
+      'goal_id',
+      'INTEGER'
+    );
+
+    addColumnIfMissing(
+      'habits',
+      'minimum_version',
+      'TEXT'
+    );
+
+    addColumnIfMissing(
+      'habits',
+      'minimum_minutes',
+      'INTEGER'
+    );
+
+    addColumnIfMissing(
+      'habits',
+      'reminder_enabled',
+      'INTEGER NOT NULL DEFAULT 0'
+    );
+
+    addColumnIfMissing(
+      'habits',
+      'updated_at',
+      'TEXT'
+    );
+
+    // Registro del modo de cumplimiento en habit_completions ('full' | 'minimum')
+    addColumnIfMissing(
+      'habit_completions',
+      'completion_mode',
+      "TEXT NOT NULL DEFAULT 'full'"
+    );
+
     db.runSync(`
       UPDATE habits
       SET
@@ -136,6 +175,13 @@ export function initDatabase() {
         weekly_target = 3
       WHERE frequency_type IS NULL
          OR frequency_type = ''
+    `);
+
+    db.runSync(`
+      UPDATE habit_completions
+      SET completion_mode = 'full'
+      WHERE completion_mode IS NULL
+         OR completion_mode = ''
     `);
 
     // --------------------------------------------------
@@ -403,6 +449,164 @@ export function initDatabase() {
 
       CREATE INDEX IF NOT EXISTS idx_project_subtasks_task
       ON project_subtasks(task_id);
+    `);
+
+    // --------------------------------------------------
+    // 10. TABLAS DE METAS PERSONALES
+    // --------------------------------------------------
+
+    db.execSync(`
+      CREATE TABLE IF NOT EXISTS goals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        description TEXT,
+        life_area TEXT NOT NULL DEFAULT 'personal_growth',
+        timeframe TEXT NOT NULL DEFAULT 'medium',
+        start_date TEXT,
+        target_date TEXT,
+        priority TEXT NOT NULL DEFAULT 'medium',
+        status TEXT NOT NULL DEFAULT 'active',
+        motivation TEXT,
+        progress INTEGER NOT NULL DEFAULT 0,
+        progress_mode TEXT NOT NULL DEFAULT 'manual',
+        notes TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS goal_milestones (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        goal_id INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT,
+        target_date TEXT,
+        completed INTEGER NOT NULL DEFAULT 0,
+        completed_at TEXT,
+        position INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (goal_id)
+          REFERENCES goals(id)
+          ON DELETE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS goal_progress_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        goal_id INTEGER NOT NULL,
+        progress_value INTEGER NOT NULL,
+        note TEXT,
+        log_date TEXT NOT NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (goal_id)
+          REFERENCES goals(id)
+          ON DELETE CASCADE
+      );
+    `);
+
+    // --------------------------------------------------
+    // 11. PERFIL, ACOMPAÑANTE IA, MEMORIA Y REFLEXIONES
+    // --------------------------------------------------
+
+    db.execSync(`
+      CREATE TABLE IF NOT EXISTS user_profile (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        display_name TEXT NOT NULL DEFAULT 'Usuario LifeOS',
+        daily_focus_note TEXT,
+        notifications_enabled INTEGER NOT NULL DEFAULT 1,
+        daily_reminder_time TEXT DEFAULT '08:00',
+        weekly_review_enabled INTEGER NOT NULL DEFAULT 1,
+        ai_personality TEXT NOT NULL DEFAULT 'balanced',
+        ai_motivation_style TEXT NOT NULL DEFAULT 'both',
+        ai_memory_enabled INTEGER NOT NULL DEFAULT 1,
+        ai_faith_reflections INTEGER NOT NULL DEFAULT 1,
+        ai_directness_level TEXT NOT NULL DEFAULT 'balanced',
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS ai_conversations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        topic TEXT DEFAULT 'general',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS ai_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        conversation_id INTEGER NOT NULL,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        message_type TEXT NOT NULL DEFAULT 'chat',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (conversation_id)
+          REFERENCES ai_conversations(id)
+          ON DELETE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS ai_memories (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        category TEXT NOT NULL DEFAULT 'reflection',
+        content TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'user',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS daily_reflections (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        reflection_date TEXT NOT NULL UNIQUE,
+        prompt TEXT,
+        response TEXT,
+        mood TEXT,
+        focus_type TEXT NOT NULL DEFAULT 'both',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    // Asegurar fila única de perfil de usuario
+    db.runSync(`
+      INSERT OR IGNORE INTO user_profile (
+        id,
+        display_name,
+        notifications_enabled,
+        daily_reminder_time,
+        weekly_review_enabled,
+        ai_personality,
+        ai_motivation_style,
+        ai_memory_enabled,
+        ai_faith_reflections,
+        ai_directness_level
+      )
+      VALUES (1, 'Usuario LifeOS', 1, '08:00', 1, 'balanced', 'both', 1, 1, 'balanced');
+    `);
+
+    // Índices para Metas, Hábitos vinculados e IA
+    db.execSync(`
+      CREATE INDEX IF NOT EXISTS idx_habits_goal
+      ON habits(goal_id);
+
+      CREATE INDEX IF NOT EXISTS idx_goals_status
+      ON goals(status);
+
+      CREATE INDEX IF NOT EXISTS idx_goals_timeframe
+      ON goals(timeframe);
+
+      CREATE INDEX IF NOT EXISTS idx_goals_life_area
+      ON goals(life_area);
+
+      CREATE INDEX IF NOT EXISTS idx_goal_milestones_goal
+      ON goal_milestones(goal_id);
+
+      CREATE INDEX IF NOT EXISTS idx_goal_progress_logs_goal
+      ON goal_progress_logs(goal_id);
+
+      CREATE INDEX IF NOT EXISTS idx_ai_messages_conversation
+      ON ai_messages(conversation_id);
+
+      CREATE INDEX IF NOT EXISTS idx_ai_memories_category
+      ON ai_memories(category);
+
+      CREATE INDEX IF NOT EXISTS idx_daily_reflections_date
+      ON daily_reflections(reflection_date);
     `);
 
     console.log('SQLite inicializada correctamente.');

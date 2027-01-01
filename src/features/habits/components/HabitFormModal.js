@@ -15,6 +15,7 @@ import {
   DAYS_OPTIONS,
   CATEGORIES_LIST,
   TIME_OPTIONS,
+  REMINDER_TIME_OPTIONS,
 } from '../constants/habitConstants';
 
 const FREQUENCY_TYPE_OPTIONS = [
@@ -29,6 +30,7 @@ export default function HabitFormModal({
   visible,
   editingHabit,
   formState,
+  availableGoals = [],
   onClose,
   onSave,
   onToggleDay,
@@ -42,12 +44,22 @@ export default function HabitFormModal({
     selectedDays,
     weeklyTarget,
     targetMinutes,
+    minimumVersion = '',
+    minimumMinutes = 5,
+    goalId = null,
+    reminderEnabled = false,
+    reminderTime = '08:00',
     setTitle,
     setDescription,
     setCategory,
     setFrequencyType,
     setWeeklyTarget,
     setTargetMinutes,
+    setMinimumVersion,
+    setMinimumMinutes,
+    setGoalId,
+    setReminderEnabled,
+    setReminderTime,
   } = formState;
 
   return (
@@ -260,7 +272,7 @@ export default function HabitFormModal({
 
             {/* Selector de tiempo objetivo */}
             <Text style={[styles.labelSelector, { color: colors.textSecondary }]}>
-              Meta de Tiempo (minutos):
+              Duración habitual estimada (minutos):
             </Text>
             <View style={styles.optionsRow}>
               {TIME_OPTIONS.map((min) => {
@@ -284,11 +296,224 @@ export default function HabitFormModal({
                         { color: isSelected ? '#fff' : colors.text },
                       ]}
                     >
-                      {min} min
+                      {min}m
                     </Text>
                   </TouchableOpacity>
                 );
               })}
+            </View>
+
+            {/* Versión mínima del hábito */}
+            <View
+              style={[
+                styles.featureBox,
+                { backgroundColor: colors.background, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.featureBoxHeader}>
+                <Ionicons name="leaf-outline" size={16} color={colors.ai} />
+                <Text style={[styles.featureBoxTitle, { color: colors.text }]}>
+                  Versión mínima del hábito (opcional)
+                </Text>
+              </View>
+              <Text style={[styles.featureBoxHint, { color: colors.textSecondary }]}>
+                Una alternativa sencilla para los días difíciles y así sostener tu constancia sin culpa.
+              </Text>
+
+              <TextInput
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.surface,
+                    color: colors.text,
+                    borderColor: colors.border,
+                    marginBottom: 8,
+                  },
+                ]}
+                placeholder="Ej. Práctica breve de 5 minutos o leer 2 páginas"
+                placeholderTextColor={colors.textSecondary}
+                value={minimumVersion}
+                onChangeText={setMinimumVersion}
+              />
+
+              <Text style={[styles.labelSelector, { color: colors.textSecondary }]}>
+                Duración mínima (min):
+              </Text>
+              <View style={styles.optionsRow}>
+                {[2, 5, 10, 15].map((min) => {
+                  const selected = Number(minimumMinutes) === min;
+                  return (
+                    <TouchableOpacity
+                      key={min}
+                      style={[
+                        styles.optionChip,
+                        {
+                          backgroundColor: selected
+                            ? colors.ai
+                            : colors.surfaceSecondary,
+                        },
+                      ]}
+                      onPress={() => setMinimumMinutes?.(min)}
+                    >
+                      <Text
+                        style={[
+                          styles.optionChipText,
+                          { color: selected ? '#fff' : colors.text },
+                        ]}
+                      >
+                        {min}m
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Relación opcional con una Meta */}
+            {availableGoals.length > 0 && (
+              <View style={styles.sectionBlock}>
+                <Text style={[styles.labelSelector, { color: colors.textSecondary }]}>
+                  Vincular a una meta personal (opcional):
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.horizontalChips}
+                >
+                  <TouchableOpacity
+                    onPress={() => setGoalId?.(null)}
+                    style={[
+                      styles.goalChip,
+                      {
+                        backgroundColor: !goalId
+                          ? colors.primary
+                          : colors.surfaceSecondary,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.optionChipText,
+                        { color: !goalId ? '#fff' : colors.text },
+                      ]}
+                    >
+                      Sin vincular
+                    </Text>
+                  </TouchableOpacity>
+
+                  {availableGoals.map((goal) => {
+                    const selected = Number(goalId) === Number(goal.id);
+                    return (
+                      <TouchableOpacity
+                        key={goal.id}
+                        onPress={() => setGoalId?.(goal.id)}
+                        style={[
+                          styles.goalChip,
+                          {
+                            backgroundColor: selected
+                              ? colors.goal
+                              : colors.surfaceSecondary,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name="flag-outline"
+                          size={12}
+                          color={selected ? '#fff' : colors.goal}
+                        />
+                        <Text
+                          style={[
+                            styles.optionChipText,
+                            { color: selected ? '#fff' : colors.text },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {goal.title}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
+
+            {/* Recordatorio */}
+            <View
+              style={[
+                styles.featureBox,
+                { backgroundColor: colors.background, borderColor: colors.border },
+              ]}
+            >
+              <TouchableOpacity
+                style={styles.reminderToggleRow}
+                onPress={() => setReminderEnabled?.(!reminderEnabled)}
+              >
+                <View style={styles.featureBoxHeader}>
+                  <Ionicons
+                    name="notifications-outline"
+                    size={16}
+                    color={reminderEnabled ? colors.primary : colors.textSecondary}
+                  />
+                  <Text style={[styles.featureBoxTitle, { color: colors.text }]}>
+                    Recordatorio diario
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.toggleBadge,
+                    {
+                      backgroundColor: reminderEnabled
+                        ? colors.primary
+                        : colors.surfaceSecondary,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontWeight: '700',
+                      color: reminderEnabled ? '#fff' : colors.textSecondary,
+                    }}
+                  >
+                    {reminderEnabled ? 'Activo' : 'Desactivado'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+
+              {reminderEnabled && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={[styles.horizontalChips, { marginTop: 8 }]}
+                >
+                  {REMINDER_TIME_OPTIONS.map((t) => {
+                    const selected = reminderTime === t;
+                    return (
+                      <TouchableOpacity
+                        key={t}
+                        onPress={() => setReminderTime?.(t)}
+                        style={[
+                          styles.goalChip,
+                          {
+                            backgroundColor: selected
+                              ? colors.primary
+                              : colors.surfaceSecondary,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.optionChipText,
+                            { color: selected ? '#fff' : colors.text },
+                          ]}
+                        >
+                          {t}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              )}
             </View>
 
             {/* Botones de acción del modal */}
@@ -407,6 +632,53 @@ const styles = StyleSheet.create({
   saveText: {
     color: '#fff',
     fontWeight: 'bold',
+  },
+  featureBox: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 14,
+  },
+  featureBoxHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  featureBoxTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  featureBoxHint: {
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 4,
+    marginBottom: 10,
+  },
+  sectionBlock: {
+    marginBottom: 14,
+  },
+  horizontalChips: {
+    gap: 8,
+    paddingRight: 8,
+  },
+  goalChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    maxWidth: 180,
+  },
+  reminderToggleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  toggleBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
   },
 });
 

@@ -6,12 +6,16 @@ export default function HabitCard({
   item,
   isTodayRoutine,
   colors,
+  onPress,
   onEdit,
   onDelete,
   onToggle,
+  onCompleteMinimum,
 }) {
   const isWeekly = item.frequency_type === 'weekly';
   const isSpecificDays = item.frequency_type === 'specific_days';
+  const isCompletedMinimum = item.completed === 1 && item.today_completion_mode === 'minimum';
+  const hasMinimumVersion = Boolean(item.minimum_version && item.minimum_version.trim());
   const weeklyPercent = isWeekly
     ? Math.min(
         100,
@@ -20,7 +24,9 @@ export default function HabitCard({
     : 0;
 
   return (
-    <View
+    <TouchableOpacity
+      activeOpacity={0.88}
+      onPress={() => onPress?.(item)}
       style={[
         styles.habitCard,
         {
@@ -74,10 +80,82 @@ export default function HabitCard({
           </Text>
         ) : null}
 
-        {/* Meta diaria en minutos */}
-        <Text style={[styles.habitDetails, { color: colors.textSecondary }]}>
-          Meta diaria: {item.target_minutes} min
-        </Text>
+        {/* Meta diaria en minutos, recordatorio y vínculo opcional a meta */}
+        <View style={styles.metaBadgesRow}>
+          <Text style={[styles.habitDetails, { color: colors.textSecondary }]}>
+            {item.target_minutes > 0 ? `Habitual: ${item.target_minutes} min` : 'Sin duración fija'}
+          </Text>
+
+          {item.reminder_enabled === 1 && !!item.reminder_time && (
+            <View
+              style={[
+                styles.miniBadge,
+                { backgroundColor: colors.surfaceSecondary },
+              ]}
+            >
+              <Ionicons name="notifications-outline" size={11} color={colors.textSecondary} />
+              <Text style={[styles.miniBadgeText, { color: colors.textSecondary }]}>
+                {item.reminder_time}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {!!item.goal_title && (
+          <View
+            style={[
+              styles.goalLinkBadge,
+              { backgroundColor: colors.goalLight },
+            ]}
+          >
+            <Ionicons name="flag-outline" size={11} color={colors.goal} />
+            <Text
+              style={[styles.goalLinkText, { color: colors.goal }]}
+              numberOfLines={1}
+            >
+              {item.goal_title}
+            </Text>
+          </View>
+        )}
+
+        {/* Versión mínima del hábito */}
+        {hasMinimumVersion && (
+          <View
+            style={[
+              styles.minVersionRow,
+              { backgroundColor: colors.background, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.minVersionInfo}>
+              <Ionicons name="leaf-outline" size={12} color={colors.ai} />
+              <Text
+                style={[styles.minVersionText, { color: colors.textSecondary }]}
+                numberOfLines={1}
+              >
+                Mínima: {item.minimum_version}
+                {item.minimum_minutes > 0 ? ` (${item.minimum_minutes}m)` : ''}
+              </Text>
+            </View>
+
+            {item.completed === 0 && onCompleteMinimum && (
+              <TouchableOpacity
+                onPress={(e) => {
+                  e.stopPropagation?.();
+                  onCompleteMinimum(item.id);
+                }}
+                style={[
+                  styles.minCompleteBtn,
+                  { backgroundColor: colors.aiLight },
+                ]}
+                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              >
+                <Text style={[styles.minCompleteBtnText, { color: colors.ai }]}>
+                  Hacer mínima
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
 
         {/* Progreso de metas semanales */}
         {isWeekly && (
@@ -168,14 +246,25 @@ export default function HabitCard({
         )}
 
         {/* Contador de racha */}
-        <Text style={[styles.habitStreak, { color: colors.fitness }]}>
-          🔥 {item.streak}{' '}
-          {item.frequency_type === 'weekly'
-            ? 'semanas seguidas'
-            : item.frequency_type === 'specific_days'
-              ? 'cumplimientos seguidos'
-              : 'días de racha'}
-        </Text>
+        <View style={styles.streakRow}>
+          <Text style={[styles.habitStreak, { color: colors.fitness }]}>
+            🔥 {item.streak}{' '}
+            {item.frequency_type === 'weekly'
+              ? 'semanas seguidas'
+              : item.frequency_type === 'specific_days'
+                ? 'cumplimientos seguidos'
+                : 'días de racha'}
+          </Text>
+
+          {isCompletedMinimum && (
+            <View style={[styles.miniBadge, { backgroundColor: colors.aiLight }]}>
+              <Ionicons name="leaf" size={10} color={colors.ai} />
+              <Text style={[styles.miniBadgeText, { color: colors.ai }]}>
+                Versión mínima
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
 
       {/* Botón de cumplimiento diario */}
@@ -184,18 +273,27 @@ export default function HabitCard({
           styles.checkButton,
           { borderColor: colors.border },
           item.completed === 1 && {
-            backgroundColor: colors.success,
-            borderColor: colors.success,
+            backgroundColor: isCompletedMinimum ? colors.ai : colors.success,
+            borderColor: isCompletedMinimum ? colors.ai : colors.success,
           },
         ]}
-        onPress={() => onToggle(item.id, item.completed)}
+        onPress={(e) => {
+          e.stopPropagation?.();
+          onToggle(item.id, item.completed, 'full');
+        }}
         accessibilityLabel={`Marcar hábito ${item.title} como ${
           item.completed === 1 ? 'pendiente' : 'completado'
         }`}
       >
-        {item.completed === 1 && <Ionicons name="checkmark" size={18} color="#fff" />}
+        {item.completed === 1 && (
+          <Ionicons
+            name={isCompletedMinimum ? 'leaf' : 'checkmark'}
+            size={18}
+            color="#fff"
+          />
+        )}
       </TouchableOpacity>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -318,6 +416,77 @@ const styles = StyleSheet.create({
   scheduleBadgeText: {
     fontSize: 11,
     fontWeight: '600',
+  },
+  metaBadgesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 4,
+  },
+  miniBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  miniBadgeText: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  goalLinkBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    marginBottom: 6,
+    maxWidth: '100%',
+  },
+  goalLinkText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  minVersionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 9,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    marginVertical: 4,
+  },
+  minVersionInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flex: 1,
+  },
+  minVersionText: {
+    fontSize: 11,
+    flex: 1,
+  },
+  minCompleteBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 7,
+  },
+  minCompleteBtnText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  streakRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 2,
   },
 });
 

@@ -19,22 +19,22 @@ export default function TabLayout() {
       activeIcon: "home",
     },
     {
+      name: "goals",
+      title: "Metas",
+      icon: "flag-outline",
+      activeIcon: "flag",
+    },
+    {
       name: "habits",
       title: "Hábitos",
       icon: "checkmark-circle-outline",
       activeIcon: "checkmark-circle",
     },
     {
-      name: "projects",
-      title: "Proyectos",
-      icon: "folder-outline",
-      activeIcon: "folder",
-    },
-    {
-      name: "fitness",
-      title: "Fitness",
-      icon: "barbell-outline",
-      activeIcon: "barbell",
+      name: "ai",
+      title: "IA",
+      icon: "sparkles-outline",
+      activeIcon: "sparkles",
     },
     {
       name: "profile",
@@ -94,6 +94,10 @@ export default function TabLayout() {
           }}
         />
       ))}
+
+      {/* Rutas heredadas ocultas para conservar datos/código sin mostrarlas en la barra principal */}
+      <Tabs.Screen name="projects" options={{ href: null }} />
+      <Tabs.Screen name="fitness" options={{ href: null }} />
     </Tabs>
   );
 }

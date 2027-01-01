@@ -1,7 +1,6 @@
 // src/features/habits/hooks/useHabitForm.js
 // Hook que gestiona el estado del formulario de creación/edición de hábitos
-// y la lógica de guardado. Separa completamente la lógica del formulario
-// del componente de pantalla.
+// incluyendo vínculo opcional a meta, versión mínima y recordatorios.
 
 import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
@@ -18,30 +17,13 @@ const DEFAULT_FORM = {
   selectedDays: [1, 3, 5],
   weeklyTarget: 3,
   targetMinutes: 25,
+  minimumVersion: '',
+  minimumMinutes: 5,
+  goalId: null,
+  reminderEnabled: false,
+  reminderTime: '08:00',
 };
 
-/**
- * Gestiona el formulario modal de creación y edición de hábitos.
- *
- * @param {{ onSaved: () => void }} options
- *   `onSaved` se llama tras guardar con éxito para que el caller recargue datos.
- *
- * @returns {{
- *   modalVisible: boolean,
- *   editingHabit: object|null,
- *   formState: {
- *     title, description, category,
- *     frequencyType, selectedDays, weeklyTarget, targetMinutes,
- *     setTitle, setDescription, setCategory,
- *     setFrequencyType, setWeeklyTarget, setTargetMinutes,
- *   },
- *   handleOpenCreateModal: () => void,
- *   handleOpenEditModal: (habit: object) => void,
- *   handleCloseModal: () => void,
- *   toggleSelectedDay: (day: number) => void,
- *   handleSaveHabit: () => void,
- * }}
- */
 export function useHabitForm({ onSaved }) {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingHabit, setEditingHabit] = useState(null);
@@ -53,6 +35,11 @@ export function useHabitForm({ onSaved }) {
   const [selectedDays, setSelectedDays] = useState(DEFAULT_FORM.selectedDays);
   const [weeklyTarget, setWeeklyTarget] = useState(DEFAULT_FORM.weeklyTarget);
   const [targetMinutes, setTargetMinutes] = useState(DEFAULT_FORM.targetMinutes);
+  const [minimumVersion, setMinimumVersion] = useState(DEFAULT_FORM.minimumVersion);
+  const [minimumMinutes, setMinimumMinutes] = useState(DEFAULT_FORM.minimumMinutes);
+  const [goalId, setGoalId] = useState(DEFAULT_FORM.goalId);
+  const [reminderEnabled, setReminderEnabled] = useState(DEFAULT_FORM.reminderEnabled);
+  const [reminderTime, setReminderTime] = useState(DEFAULT_FORM.reminderTime);
 
   const resetForm = useCallback(() => {
     setTitle(DEFAULT_FORM.title);
@@ -62,11 +49,19 @@ export function useHabitForm({ onSaved }) {
     setSelectedDays(DEFAULT_FORM.selectedDays);
     setWeeklyTarget(DEFAULT_FORM.weeklyTarget);
     setTargetMinutes(DEFAULT_FORM.targetMinutes);
+    setMinimumVersion(DEFAULT_FORM.minimumVersion);
+    setMinimumMinutes(DEFAULT_FORM.minimumMinutes);
+    setGoalId(DEFAULT_FORM.goalId);
+    setReminderEnabled(DEFAULT_FORM.reminderEnabled);
+    setReminderTime(DEFAULT_FORM.reminderTime);
   }, []);
 
-  const handleOpenCreateModal = useCallback(() => {
+  const handleOpenCreateModal = useCallback((initialGoalId = null) => {
     setEditingHabit(null);
     resetForm();
+    if (initialGoalId) {
+      setGoalId(initialGoalId);
+    }
     setModalVisible(true);
   }, [resetForm]);
 
@@ -83,6 +78,11 @@ export function useHabitForm({ onSaved }) {
     );
     setWeeklyTarget(habit.weekly_target || DEFAULT_FORM.weeklyTarget);
     setTargetMinutes(habit.target_minutes || DEFAULT_FORM.targetMinutes);
+    setMinimumVersion(habit.minimum_version || '');
+    setMinimumMinutes(habit.minimum_minutes || DEFAULT_FORM.minimumMinutes);
+    setGoalId(habit.goal_id || null);
+    setReminderEnabled(Number(habit.reminder_enabled) === 1);
+    setReminderTime(habit.reminder_time || DEFAULT_FORM.reminderTime);
     setModalVisible(true);
   }, []);
 
@@ -122,7 +122,11 @@ export function useHabitForm({ onSaved }) {
         frequencyDays: selectedDays,
         weeklyTarget: Number(weeklyTarget) || DEFAULT_FORM.weeklyTarget,
         targetMinutes: Number(targetMinutes) || DEFAULT_FORM.targetMinutes,
-        reminderTime: editingHabit?.reminder_time || '08:00',
+        minimumVersion: minimumVersion.trim(),
+        minimumMinutes: Number(minimumMinutes) || 0,
+        goalId: goalId || null,
+        reminderEnabled,
+        reminderTime: reminderEnabled ? (reminderTime || '08:00') : null,
       };
 
       if (editingHabit) {
@@ -132,7 +136,7 @@ export function useHabitForm({ onSaved }) {
       }
 
       handleCloseModal();
-      onSaved();
+      onSaved?.();
     } catch (error) {
       Alert.alert('Error', error.message || 'No se pudo guardar el hábito.');
     }
@@ -144,6 +148,11 @@ export function useHabitForm({ onSaved }) {
     selectedDays,
     weeklyTarget,
     targetMinutes,
+    minimumVersion,
+    minimumMinutes,
+    goalId,
+    reminderEnabled,
+    reminderTime,
     editingHabit,
     handleCloseModal,
     onSaved,
@@ -160,12 +169,22 @@ export function useHabitForm({ onSaved }) {
       selectedDays,
       weeklyTarget,
       targetMinutes,
+      minimumVersion,
+      minimumMinutes,
+      goalId,
+      reminderEnabled,
+      reminderTime,
       setTitle,
       setDescription,
       setCategory,
       setFrequencyType,
       setWeeklyTarget,
       setTargetMinutes,
+      setMinimumVersion,
+      setMinimumMinutes,
+      setGoalId,
+      setReminderEnabled,
+      setReminderTime,
     },
     handleOpenCreateModal,
     handleOpenEditModal,
@@ -174,4 +193,3 @@ export function useHabitForm({ onSaved }) {
     handleSaveHabit,
   };
 }
-

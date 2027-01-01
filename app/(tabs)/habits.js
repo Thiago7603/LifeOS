@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/styles/ThemeContext';
 import { useHabits } from '../../src/features/habits/hooks/useHabits';
 import { useHabitForm } from '../../src/features/habits/hooks/useHabitForm';
@@ -14,19 +15,30 @@ import HabitCard from '../../src/features/habits/components/HabitCard';
 import WeekStrip from '../../src/features/habits/components/WeekStrip';
 import HabitStatsPanel from '../../src/features/habits/components/HabitStatsPanel';
 import HabitFormModal from '../../src/features/habits/components/HabitFormModal';
+import HabitDetailView from '../../src/features/habits/components/HabitDetailView';
 import { FILTER_CATEGORIES } from '../../src/features/habits/constants/habitConstants';
 
 export default function HabitsScreen() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [selectedCategory, setSelectedCategory] = useState('Todos');
+  const [selectedHabitId, setSelectedHabitId] = useState(null);
+  const [detailRefreshKey, setDetailRefreshKey] = useState(0);
 
   const {
     habits,
     statistics,
+    availableGoals,
     loadHabits,
     handleToggle,
+    handleCompleteWithMode,
     handleDeleteWithConfirmation,
   } = useHabits();
+
+  const handleSaved = () => {
+    loadHabits();
+    setDetailRefreshKey(k => k + 1);
+  };
 
   const {
     modalVisible,
@@ -37,7 +49,30 @@ export default function HabitsScreen() {
     handleCloseModal,
     toggleSelectedDay,
     handleSaveHabit,
-  } = useHabitForm({ onSaved: loadHabits });
+  } = useHabitForm({ onSaved: handleSaved });
+
+  const handleToggleAndRefresh = (id, status, mode = 'full') => {
+    handleToggle(id, status, mode);
+    setDetailRefreshKey(k => k + 1);
+  };
+
+  const handleCompleteMinimum = (id) => {
+    handleCompleteWithMode(id, 'minimum');
+    setDetailRefreshKey(k => k + 1);
+  };
+
+  const handleCompleteFull = (id) => {
+    handleCompleteWithMode(id, 'full');
+    setDetailRefreshKey(k => k + 1);
+  };
+
+  const handleDeleteHabit = (habit) => {
+    handleDeleteWithConfirmation(habit, () => {
+      if (selectedHabitId === habit.id) {
+        setSelectedHabitId(null);
+      }
+    });
+  };
 
   // Filtrado inteligente: Rutina de hoy vs otros días
   const filteredHabits = selectedCategory === 'Todos'
@@ -60,10 +95,40 @@ export default function HabitsScreen() {
 
   const weekDays = statistics.weekDays || [];
 
+  if (selectedHabitId) {
+    return (
+      <>
+        <HabitDetailView
+          habitId={selectedHabitId}
+          refreshKey={detailRefreshKey}
+          onBack={() => setSelectedHabitId(null)}
+          onEdit={handleOpenEditModal}
+          onDelete={handleDeleteHabit}
+          onCompleteFull={handleCompleteFull}
+          onCompleteMinimum={handleCompleteMinimum}
+          onUncomplete={(id) => handleToggleAndRefresh(id, 1, 'full')}
+        />
+        <HabitFormModal
+          visible={modalVisible}
+          editingHabit={editingHabit}
+          formState={formState}
+          availableGoals={availableGoals}
+          onClose={handleCloseModal}
+          onSave={handleSaveHabit}
+          onToggleDay={toggleSelectedDay}
+          colors={colors}
+        />
+      </>
+    );
+  }
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: Math.max(insets.top, 16) },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* Header de Racha y Semana Actual */}
@@ -155,9 +220,11 @@ export default function HabitsScreen() {
               item={item}
               isTodayRoutine={true}
               colors={colors}
+              onPress={(habit) => setSelectedHabitId(habit.id)}
               onEdit={handleOpenEditModal}
-              onDelete={handleDeleteWithConfirmation}
-              onToggle={handleToggle}
+              onDelete={handleDeleteHabit}
+              onToggle={handleToggleAndRefresh}
+              onCompleteMinimum={handleCompleteMinimum}
             />
           ))
         )}
@@ -199,9 +266,11 @@ export default function HabitsScreen() {
                 item={item}
                 isTodayRoutine={false}
                 colors={colors}
+                onPress={(habit) => setSelectedHabitId(habit.id)}
                 onEdit={handleOpenEditModal}
-                onDelete={handleDeleteWithConfirmation}
-                onToggle={handleToggle}
+                onDelete={handleDeleteHabit}
+                onToggle={handleToggleAndRefresh}
+                onCompleteMinimum={handleCompleteMinimum}
               />
             ))}
           </View>
@@ -216,6 +285,7 @@ export default function HabitsScreen() {
         visible={modalVisible}
         editingHabit={editingHabit}
         formState={formState}
+        availableGoals={availableGoals}
         onClose={handleCloseModal}
         onSave={handleSaveHabit}
         onToggleDay={toggleSelectedDay}

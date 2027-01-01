@@ -1,7 +1,7 @@
 // src/features/habits/hooks/useHabits.js
-// Hook que gestiona la carga de hábitos, estadísticas y las acciones
-// de completación y eliminación. Encapsula toda la lógica de datos
-// de la pantalla HabitsScreen.
+// Hook que gestiona la carga de hábitos, estadísticas, metas disponibles
+// para vinculación y las acciones de completación (completa / versión mínima)
+// y eliminación.
 
 import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
@@ -12,6 +12,7 @@ import {
   toggleHabitCompletion,
   deleteHabit,
 } from '../../../database/repositories/habitsRepository';
+import { getActiveGoalsSummary } from '../../../database/repositories/goalsRepository';
 
 const EMPTY_STATISTICS = {
   consistency: null,
@@ -24,27 +25,19 @@ const EMPTY_STATISTICS = {
   currentWeek: null,
 };
 
-/**
- * Carga y gestiona el estado de los hábitos y las estadísticas.
- *
- * @returns {{
- *   habits: object[],
- *   statistics: object,
- *   loadHabits: () => void,
- *   handleToggle: (id: number, currentStatus: number) => void,
- *   handleDeleteWithConfirmation: (habit: object) => void,
- * }}
- */
 export function useHabits() {
   const [habits, setHabits] = useState([]);
   const [statistics, setStatistics] = useState(EMPTY_STATISTICS);
+  const [availableGoals, setAvailableGoals] = useState([]);
 
   const loadHabits = useCallback(() => {
     try {
       const data = getHabits();
       const stats = getHabitStatistics();
+      const goals = getActiveGoalsSummary();
       setHabits(data);
       setStatistics(stats);
+      setAvailableGoals(goals);
     } catch (error) {
       console.error('Error al cargar hábitos desde SQLite:', error);
     }
@@ -56,13 +49,18 @@ export function useHabits() {
     }, [loadHabits])
   );
 
-  const handleToggle = useCallback((id, currentStatus) => {
+  const handleToggle = useCallback((id, currentStatus, mode = 'full') => {
     const newStatus = currentStatus === 1 ? 0 : 1;
-    toggleHabitCompletion(id, newStatus);
+    toggleHabitCompletion(id, newStatus, mode);
     loadHabits();
   }, [loadHabits]);
 
-  const handleDeleteWithConfirmation = useCallback((habit) => {
+  const handleCompleteWithMode = useCallback((id, mode = 'full') => {
+    toggleHabitCompletion(id, 1, mode);
+    loadHabits();
+  }, [loadHabits]);
+
+  const handleDeleteWithConfirmation = useCallback((habit, onAfterDelete) => {
     Alert.alert(
       'Eliminar Hábito',
       `¿Estás seguro de que deseas eliminar "${habit.title}"?\n\nEsta acción borrará permanentemente el hábito y todo su historial de cumplimiento.`,
@@ -75,6 +73,7 @@ export function useHabits() {
             try {
               deleteHabit(habit.id);
               loadHabits();
+              onAfterDelete?.();
             } catch (error) {
               Alert.alert('Error', 'No se pudo eliminar el hábito: ' + error.message);
             }
@@ -88,9 +87,10 @@ export function useHabits() {
   return {
     habits,
     statistics,
+    availableGoals,
     loadHabits,
     handleToggle,
+    handleCompleteWithMode,
     handleDeleteWithConfirmation,
   };
 }
-

@@ -1,89 +1,187 @@
-# LifeOS — Tu vida, organizada en un solo lugar
+# LifeOS — Organiza tu presente. Construye tu progreso.
 
 <p align="center">
-  <strong>Un espacio para organizar tus hábitos, proyectos, objetivos y crecimiento personal.</strong>
+  <strong>Un sistema personal para gestionar tus metas, construir hábitos y desarrollar una vida con propósito.</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/React_Native-2026-61DAFB?style=for-the-badge&logo=react&logoColor=white" alt="React Native" />
-  <img src="https://img.shields.io/badge/Expo-Framework-000020?style=for-the-badge&logo=expo&logoColor=white" alt="Expo" />
+  <img src="https://img.shields.io/badge/React_Native-Expo_58-61DAFB?style=for-the-badge&logo=react&logoColor=white" alt="React Native" />
+  <img src="https://img.shields.io/badge/Expo-SDK_58-000020?style=for-the-badge&logo=expo&logoColor=white" alt="Expo" />
   <img src="https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript" />
-  <img src="https://img.shields.io/badge/Status-In%20Development-orange?style=for-the-badge" alt="En desarrollo" />
+  <img src="https://img.shields.io/badge/SQLite-Offline--First-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
+  <img src="https://img.shields.io/badge/Status-Active_Development-orange?style=for-the-badge" alt="En desarrollo" />
 </p>
 
 ---
 
 ## Sobre el proyecto
 
-**LifeOS** es una aplicación móvil de productividad personal diseñada para centralizar diferentes áreas de la vida cotidiana en una sola plataforma.
+**LifeOS** es una aplicación móvil de productividad y desarrollo personal diseñada para centralizar la planificación, el seguimiento y la gestión de diferentes áreas de la vida cotidiana.
 
-Su propósito es facilitar la organización y el seguimiento de actividades personales, permitiendo gestionar hábitos, proyectos, tareas, entrenamientos y objetivos desde un entorno intuitivo y personalizable.
+Su propósito es ofrecer un entorno donde sea posible establecer objetivos, construir hábitos, registrar avances y reflexionar sobre el propio crecimiento.
 
-Más que una lista de tareas, LifeOS busca convertirse en un sistema de organización personal que permita visualizar el progreso, mantener un registro de las actividades y tomar decisiones basadas en información propia.
+A diferencia de una aplicación convencional de tareas, LifeOS busca conectar los objetivos personales con las acciones diarias, permitiendo comprender no solamente qué se quiere conseguir, sino también qué se está haciendo para lograrlo.
 
-## Objetivos
+La aplicación sigue un enfoque **Offline First**, utilizando SQLite como sistema de persistencia local para mantener la información disponible sin depender de una conexión a Internet.
 
-- Centralizar la gestión de actividades personales.
-- Construir hábitos y realizar seguimiento de su cumplimiento.
-- Organizar proyectos, tareas y prioridades.
-- Registrar entrenamientos y consultar su historial.
-- Establecer objetivos y medir el progreso.
-- Consultar información y estadísticas personales.
-- Ofrecer una experiencia funcional incluso sin conexión a Internet.
+## Objetivos del proyecto
+
+- Centralizar la organización y el seguimiento del desarrollo personal.
+- Definir objetivos a corto, mediano y largo plazo.
+- Dividir las metas en hitos y registrar sus avances.
+- Construir hábitos mediante un sistema de seguimiento flexible.
+- Facilitar la constancia mediante versiones mínimas de los hábitos.
+- Relacionar los hábitos con objetivos personales.
+- Incorporar un acompañante personal basado en el contexto de la aplicación.
+- Registrar reflexiones y consultar información personal.
+- Ofrecer una experiencia adaptable mediante temas claro, oscuro y automático.
+- Mantener la información disponible localmente y sin conexión.
 
 ## Módulos principales
 
 | Módulo | Descripción |
 |---|---|
-| 🏠 Inicio | Resumen general de actividades y progreso diario. |
-| ✅ Hábitos | Creación, seguimiento e historial de hábitos. |
-| 📁 Proyectos | Organización de proyectos, tareas y prioridades. |
-| 🏋️ Fitness | Registro de entrenamientos, rutinas y sesiones. |
-| 👤 Perfil | Preferencias, configuración y estadísticas personales. |
-| 🤖 Asistente IA | Apoyo contextual basado en la información de la aplicación. |
+| 🏠 **Inicio** | Dashboard personal con saludo, progreso diario, hábitos, metas activas, prioridades y reflexión del día. |
+| 🎯 **Metas** | Gestión de objetivos personales por plazos y áreas de vida, con prioridades, fechas, hitos y seguimiento del progreso. |
+| ✅ **Hábitos** | Creación y seguimiento de hábitos, recordatorios configurables, estadísticas, rachas y versiones mínimas. |
+| 🤖 **Acompañante IA** | Espacio de acompañamiento personal con conversaciones contextuales, reflexiones, historial y memoria local. |
+| 👤 **Perfil** | Configuración personal, preferencias, estadísticas, temas, notificaciones y controles de privacidad. |
 
-> Los módulos se desarrollarán progresivamente. Algunas funcionalidades todavía se encuentran en fase de planificación.
+Los módulos de Proyectos y Fitness se mantienen fuera de la navegación principal actual. Sus archivos y rutas anteriores se conservan para evitar eliminar funcionalidades o información de etapas previas.
 
 ## Características principales
 
-- **Offline First:** la información principal podrá consultarse y gestionarse sin conexión.
-- **Personalización:** interfaz con temas claro, oscuro y automático.
-- **Organización modular:** cada área de productividad tendrá su propio módulo.
-- **Seguimiento:** historial y estadísticas para visualizar avances.
-- **Arquitectura escalable:** separación de componentes, servicios, estilos y lógica de negocio.
-- **Inteligencia artificial:** integración futura de asistencia contextual.
+### 1. Dashboard personal
+
+La pantalla de inicio presenta información relevante para orientar las actividades diarias:
+
+- Saludo personalizado según la hora y el nombre configurado.
+- Fecha local en español.
+- Porcentaje de cumplimiento de hábitos.
+- Accesos rápidos a hábitos y metas.
+- Prioridades y próximos hitos.
+- Resumen de metas activas.
+- Reflexión y enfoque personal del día.
+
+### 2. Gestión de metas
+
+Permite establecer objetivos personales y organizar su seguimiento.
+
+**Organización por plazos:**
+- Corto plazo.
+- Mediano plazo.
+- Largo plazo.
+
+**Áreas de vida:**
+- Profesional.
+- Educación y aprendizaje.
+- Salud y bienestar.
+- Fe y espiritualidad.
+- Desarrollo personal.
+- Vida social.
+- Finanzas.
+- Experiencias personales.
+
+**Funcionalidades:**
+- Registro de nombre y descripción.
+- Definición de fechas de inicio y objetivo.
+- Asignación de prioridades y estados.
+- Registro de motivaciones personales.
+- Creación y seguimiento de hitos.
+- Actualización manual del progreso.
+- Actualización automática basada en hitos.
+- Historial de avances y notas personales.
+- Vinculación con hábitos relacionados.
+
+El progreso de una meta se gestiona independientemente del cumplimiento de los hábitos, permitiendo realizar un seguimiento más preciso de los resultados.
+
+### 3. Seguimiento flexible de hábitos
+
+LifeOS incorpora un sistema de hábitos orientado a la constancia y la adaptación a las circunstancias personales.
+
+**Funcionalidades:**
+- Creación y edición de hábitos.
+- Organización por categorías.
+- Configuración de frecuencia y duración.
+- Definición de una versión mínima del hábito.
+- Recordatorios configurables.
+- Vinculación opcional con metas.
+- Registro de cumplimiento habitual o mínimo.
+- Seguimiento de rachas.
+- Consulta de estadísticas e historial.
+- Calendario visual de cumplimiento.
+
+La versión mínima permite registrar una alternativa reducida de una actividad cuando no es posible realizarla de manera habitual. Ambos tipos de cumplimiento se distinguen en el historial y las estadísticas.
+
+### 4. Acompañante IA
+
+LifeOS incorpora un acompañante personal que utiliza información almacenada localmente para ofrecer orientación contextual.
+
+**Personalidad:** equilibrada, cercana, honesta y directa.
+
+**Enfoque de motivación:**
+- Desarrollo personal y disciplina.
+- Organización y seguimiento de objetivos.
+- Reflexión y crecimiento espiritual.
+- Referencias bíblicas y preguntas de aplicación cuando están habilitadas en las preferencias.
+
+**Funcionalidades:**
+- Conversaciones contextuales.
+- Accesos rápidos para situaciones habituales.
+- Consulta de metas y hábitos.
+- Historial de conversaciones.
+- Registro de reflexiones diarias.
+- Panel de memoria personal.
+- Activación y pausa de la memoria.
+- Gestión del historial y recuerdos guardados.
+
+**Nota técnica:** el motor actual del acompañante funciona localmente mediante lógica implementada en JavaScript y contexto almacenado en SQLite. No utiliza actualmente un modelo de lenguaje generativo ni requiere conexión con APIs externas. Su arquitectura permite evaluar una futura integración con servicios de inteligencia artificial.
+
+### 5. Perfil y personalización
+
+El módulo de perfil permite administrar las preferencias generales de la aplicación:
+
+- Nombre y enfoque personal diario.
+- Tema claro, oscuro o automático.
+- Preferencias del acompañante.
+- Configuración de reflexiones bíblicas.
+- Gestión de memoria y privacidad.
+- Gestión del historial de conversaciones.
+- Preferencias de notificaciones y recordatorios.
+- Consulta de estadísticas personales.
 
 ## Tecnologías utilizadas
 
-| Tecnología | Uso |
+| Tecnología | Aplicación |
 |---|---|
-| React Native | Desarrollo de la aplicación móvil. |
-| Expo | Entorno y herramientas de desarrollo. |
-| JavaScript | Lenguaje principal. |
-| Expo Router | Navegación entre pantallas. |
-| AsyncStorage | Persistencia de preferencias locales. |
-| Expo SQLite | Persistencia local de información, prevista para la siguiente etapa. |
-| Node.js y Express | Backend remoto, previsto para una etapa posterior. |
-| PostgreSQL | Base de datos remota, prevista para una etapa posterior. |
+| React Native | Desarrollo de la interfaz móvil. |
+| Expo SDK 58 | Framework y entorno de desarrollo. |
+| JavaScript ES6+ | Lenguaje principal. |
+| Expo Router | Navegación y organización de pantallas. |
+| Expo SQLite | Persistencia de información local. |
+| SQLite | Motor de base de datos local. |
+| React Hooks | Gestión de estado y lógica reutilizable. |
+| Context API | Administración global del tema de la aplicación. |
 
 ## Arquitectura del proyecto
 
-La aplicación está organizada para mantener una separación clara entre pantallas, componentes, estilos y servicios.
+LifeOS utiliza una arquitectura modular que separa la navegación, las pantallas, los componentes reutilizables, la lógica de negocio y la persistencia de información.
 
 ```text
 LifeOS/
 │
 ├── app/
 │   ├── _layout.js
-│   ├── index.js
+│   ├── (tabs)/
+│   │   ├── _layout.js
+│   │   ├── index.js
+│   │   ├── goals.js
+│   │   ├── habits.js
+│   │   ├── ai.js
+│   │   └── profile.js
 │   │
-│   └── (tabs)/
-│       ├── _layout.js
-│       ├── index.js
-│       ├── habits.js
-│       ├── projects.js
-│       ├── fitness.js
-│       └── profile.js
+│   ├── projects.js       # Ruta conservada
+│   └── fitness.js        # Ruta conservada
 │
 ├── assets/
 │
@@ -91,8 +189,16 @@ LifeOS/
 │   ├── components/
 │   ├── constants/
 │   ├── database/
+│   │   ├── db.js
+│   │   └── repositories/
+│   │
+│   ├── features/
+│   │   ├── ai/
+│   │   ├── goals/
+│   │   ├── habits/
+│   │   └── profile/
+│   │
 │   ├── hooks/
-│   ├── services/
 │   ├── styles/
 │   └── utils/
 │
@@ -101,25 +207,54 @@ LifeOS/
 └── README.md
 ```
 
-### Organización de carpetas
+*Nota: el árbol presenta la organización principal y los módulos relevantes; no pretende enumerar todos los archivos del repositorio.*
 
-- `app/`: navegación y pantallas principales.
-- `assets/`: recursos gráficos e imágenes.
+### Organización de responsabilidades
+
+- `app/`: navegación y definición de pantallas.
+- `src/features/`: funcionalidades específicas de cada módulo.
 - `src/components/`: componentes reutilizables.
-- `src/constants/`: colores y constantes de la aplicación.
-- `src/database/`: configuración y operaciones de base de datos.
-- `src/hooks/`: hooks personalizados.
-- `src/services/`: servicios y comunicación con fuentes de datos.
+- `src/constants/`: constantes y configuraciones.
+- `src/database/`: inicialización, conexión y repositorios de SQLite.
+- `src/database/repositories/`: operaciones de lectura y escritura de datos.
 - `src/styles/`: temas y estilos globales.
-- `src/utils/`: funciones auxiliares.
+- `src/utils/`: funciones auxiliares y utilidades generales.
+- `assets/`: imágenes y recursos gráficos.
+
+### Persistencia local
+
+La base de datos utiliza SQLite mediante Expo SQLite.
+
+El archivo principal de persistencia es:
+
+```text
+lifeos.db
+```
+
+La inicialización y conexión se centralizan en `src/database/db.js`, manteniendo una única instancia de conexión.
+
+Las migraciones utilizan modificaciones aditivas para incorporar nuevas columnas, tablas e índices, procurando conservar la información existente.
+
+Entre las tablas principales se encuentran:
+
+- `habits`
+- `habit_completions`
+- `goals`
+- `goal_milestones`
+- `goal_progress_logs`
+- `user_profile`
+- `ai_conversations`
+- `ai_messages`
+- `ai_memories`
+- `daily_reflections`
 
 ## Instalación y ejecución
 
 ### Requisitos previos
 
 - Node.js y npm.
-- Expo CLI mediante `npx`.
-- Android Studio o Expo Go para ejecutar la aplicación.
+- Android Studio o un dispositivo Android compatible.
+- Expo Go, cuando sea compatible con las dependencias utilizadas, o un entorno de desarrollo nativo.
 
 ### 1. Clonar el repositorio
 
@@ -145,25 +280,38 @@ npm install
 npx expo start -c
 ```
 
-Desde el entorno de Expo podrás ejecutar la aplicación en un dispositivo Android o en un emulador compatible.
+Desde el entorno de Expo es posible abrir la aplicación en un dispositivo o emulador compatible.
 
-## Estado del desarrollo
+## Estado actual del desarrollo
 
 LifeOS se encuentra en desarrollo activo.
 
-- [x] Estructura inicial del proyecto.
-- [x] Configuración de Expo Router.
-- [x] Navegación principal por pestañas.
-- [x] Diseño inicial del dashboard.
+### Funcionalidades implementadas
+
+- [x] Estructura del proyecto con Expo Router.
+- [x] Navegación principal de cinco pestañas.
 - [x] Sistema de temas claro, oscuro y automático.
-- [x] Pantalla de perfil y configuración visual.
-- [ ] Implementación de persistencia local con SQLite.
-- [ ] Gestión completa de hábitos.
-- [ ] Gestión de proyectos y tareas.
-- [ ] Registro e historial de entrenamientos.
-- [ ] Gestión de objetivos y estadísticas.
-- [ ] Integración de asistente de inteligencia artificial.
-- [ ] Backend y sincronización en la nube.
+- [x] Persistencia local con SQLite.
+- [x] Dashboard personal.
+- [x] Gestión de metas por plazos y áreas.
+- [x] Seguimiento de hitos y progreso.
+- [x] Gestión de hábitos.
+- [x] Versiones mínimas de hábitos.
+- [x] Vinculación entre metas y hábitos.
+- [x] Historial y estadísticas de hábitos.
+- [x] Acompañante personal con motor local.
+- [x] Historial de conversaciones y memoria personal.
+- [x] Reflexiones diarias.
+- [x] Configuración de perfil y preferencias.
+
+### Pendiente de validación y evolución
+
+- [ ] Pruebas completas de interacción en dispositivos Android e iOS.
+- [ ] Validación integral de persistencia y migraciones.
+- [ ] Pruebas de usabilidad y accesibilidad.
+- [ ] Validación del comportamiento de recordatorios y notificaciones.
+- [ ] Evaluación de una futura integración con un modelo de lenguaje generativo.
+- [ ] Mejoras progresivas de rendimiento y experiencia de usuario.
 
 ## Filosofía del proyecto
 
@@ -171,7 +319,9 @@ LifeOS parte de una idea sencilla:
 
 **La productividad no consiste en hacer más cosas, sino en tener claridad sobre lo que importa y avanzar de manera constante.**
 
-La aplicación busca reunir organización, seguimiento y análisis personal en una experiencia única, práctica y adaptable.
+El proyecto busca promover una organización personal equilibrada, donde las metas, los hábitos y las reflexiones estén conectados con las prioridades de cada persona.
+
+No pretende convertir la vida en una lista interminable de tareas, sino proporcionar herramientas para tomar mejores decisiones, desarrollar constancia y reconocer el progreso.
 
 ---
 
